@@ -17,9 +17,9 @@
   },
   "devDependencies": {
     "@total-typescript/ts-reset": "^0.6.1",
-    "@types/node": "^26.6.6",
-    "prettier": "^3.9.10",
-    "tsc-alias": "^1.9.10",
+    "@types/node": "^26.6.11",
+    "prettier": "^3.10.1",
+    "tsc-alias": "^1.9.12",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "zod": "^4.6.7",
