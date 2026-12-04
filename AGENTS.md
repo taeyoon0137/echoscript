@@ -39,7 +39,6 @@
 - `npmMinimalAgeGate` 또는 `npmPreapprovedPackages`처럼 Yarn 보안 설정을 바꿀 때는 이유와 대상 패키지를 명확히 남깁니다.
 
 - 릴리스는 Changesets를 사용하며 Lerna CLI 의존성은 사용하지 않습니다. 기존 버전 동기화 호환을 위해 `lerna.json`은 유지합니다.
-- TypeScript-ESLint의 `minimatch@^10.2.2`는 GHSA-g3hv-75wg-m249 대응으로 `11.0.1`에 한정 override합니다. 상위 패키지가 수정 버전을 지원하면 override를 제거하고 `yarn test:tooling` 및 전체 audit를 다시 검증합니다.
 
 ### mise 도구 체인 관리
 
