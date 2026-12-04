@@ -39,6 +39,7 @@
 - `npmMinimalAgeGate` 또는 `npmPreapprovedPackages`처럼 Yarn 보안 설정을 바꿀 때는 이유와 대상 패키지를 명확히 남깁니다.
 
 - 릴리스는 Changesets를 사용하며 Lerna CLI 의존성은 사용하지 않습니다. 기존 버전 동기화 호환을 위해 `lerna.json`은 유지합니다.
+- `@yarnpkg/core`와 `node-gyp`가 요구하는 `tar@^7`은 7.x 전체에 영향을 주는 node-tar 취약점(GHSA, `<8.0.0`) 대응으로 루트 `resolutions`에서 `tar@^8.1.0`으로 override합니다. 상위 패키지가 `tar@^8`을 지원하면 override를 제거하고 `yarn ready` 및 `yarn npm audit --all --recursive --no-deprecations`를 다시 검증합니다.
 
 ### mise 도구 체인 관리
 
