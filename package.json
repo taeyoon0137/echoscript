@@ -51,5 +51,8 @@
     "tsc-alias": "^1.9.12",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"
+  },
+  "resolutions": {
+    "tar": "^8.1.0"
   }
 }
