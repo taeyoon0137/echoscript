@@ -59,9 +59,9 @@ jobs:
 
       - name: Set up mise
         if: steps.mode.outputs.value == 'version'
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.8.14
+          version: 2026.12.14
 
       - name: Verify mise toolchain
         if: steps.mode.outputs.value == 'version'
@@ -70,9 +70,9 @@ jobs:
           set -euo pipefail
           package_manager=$(jq -er '.packageManager' package.json)
 
-          test "$(mise --version | cut -d ' ' -f 1)" = '2026.8.14'
-          test "$(node --version)" = 'v24.15.0'
-          test "$(yarn --version)" = '4.18.0'
+          test "$(mise --version | cut -d ' ' -f 1)" = '2026.12.14'
+          test "$(node --version)" = 'v26.15.1'
+          test "$(yarn --version)" = '4.19.0'
           test "$package_manager" = "yarn@$(yarn --version)"
 
       - name: Install dependencies

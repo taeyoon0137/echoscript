@@ -6,7 +6,7 @@
   "workspaces": [
     "packages/*"
   ],
-  "packageManager": "yarn@4.18.0",
+  "packageManager": "yarn@4.19.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/taeyoon0137/echoscript.git",
@@ -42,17 +42,17 @@
     "test:tooling": "node scripts/test-tooling.cjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@total-typescript/ts-reset": "^0.6.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "eslint": "^9.39.5",
     "eslint-config-taeyoon": "0.2.2",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "tsc-alias": "^1.9.12",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"
   },
   "resolutions": {
-    "tar": "^8.1.0"
+    "tar": "^8.1.12"
   }
 }

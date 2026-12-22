@@ -31,7 +31,7 @@
 
 ## 개발 환경
 
-- 개발 도구 체인은 mise 2026.8.14를 사용하며, 루트 `mise.toml`에 Node.js 24.15.0과 `aqua:yarnpkg/berry` 기반 Yarn 4.18.0을 고정합니다. `packageManager`는 Yarn 생태계 메타데이터로 유지하며 `mise.toml`의 Yarn 버전과 같아야 합니다.
+- 개발 도구 체인은 mise 2026.12.14를 사용하며, 루트 `mise.toml`에 Node.js 26.15.1과 `aqua:yarnpkg/berry` 기반 Yarn 4.19.0을 고정합니다. `packageManager`는 Yarn 생태계 메타데이터로 유지하며 `mise.toml`의 Yarn 버전과 같아야 합니다.
 - Node.js 호환 범위는 `package.json`의 `engines.node` 기준으로 `^22.17.0 || >=24.0.0`이지만, 저장소 명령과 CI는 `mise.toml`의 정확한 버전을 사용합니다.
 - Corepack과 Volta를 사용하지 않으며, 저장소에 Yarn 바이너리를 vendoring하거나 `.yarnrc.yml`의 `yarnPath`를 사용하지 않습니다.
 - Yarn PnP를 사용합니다. `node_modules`를 전제로 한 변경을 추가하지 않습니다.
@@ -39,18 +39,18 @@
 - `npmMinimalAgeGate` 또는 `npmPreapprovedPackages`처럼 Yarn 보안 설정을 바꿀 때는 이유와 대상 패키지를 명확히 남깁니다.
 
 - 릴리스는 Changesets를 사용하며 Lerna CLI 의존성은 사용하지 않습니다. 기존 버전 동기화 호환을 위해 `lerna.json`은 유지합니다.
-- `@yarnpkg/core`와 `node-gyp`가 요구하는 `tar@^7`은 7.x 전체에 영향을 주는 node-tar 취약점(GHSA, `<8.0.0`) 대응으로 루트 `resolutions`에서 `tar@^8.1.0`으로 override합니다. 상위 패키지가 `tar@^8`을 지원하면 override를 제거하고 `yarn ready` 및 `yarn npm audit --all --recursive --no-deprecations`를 다시 검증합니다.
+- `@yarnpkg/core`만 요구하는 `tar@^7`은 7.x 전체에 영향을 주는 node-tar 취약점(GHSA, `<8.0.0`) 대응으로 루트 `resolutions`에서 `tar@^8.1.12`로 override합니다. 상위 패키지가 `tar@^8`을 지원하면 override를 제거하고 `yarn ready` 및 `yarn npm audit --all --recursive --no-deprecations`를 다시 검증합니다.
 
 ### mise 도구 체인 관리
 
 - `mise.lock`을 커밋하고 로컬과 CI에서 `mise install --locked`로 도구 다운로드 URL과 제공되는 체크섬을 검증합니다.
-- Node.js, Yarn 또는 mise 버전을 바꿀 때는 공식 릴리스와 보안 공지를 확인합니다. Node.js, Yarn 또는 backend를 바꾸면 `mise lock --platform linux-x64,macos-arm64`로 lockfile을 갱신합니다.
+- Node.js, Yarn 또는 mise 버전을 바꿀 때는 공식 릴리스와 보안 공지를 확인합니다. Node.js, Yarn 또는 backend를 바꾸면 `--platform` 없이 `mise lock`을 실행해 lockfile에 기록된 모든 플랫폼의 버전을 갱신하고 `mise lock --check`로 확인합니다. `--platform`을 사용하면 지정한 플랫폼만 갱신되고 나머지 플랫폼은 lockfile에 이전 버전이 남습니다.
 - GitHub Actions의 `jdx/mise-action`은 전체 커밋 SHA로 고정하며, `mise.toml`, `mise.lock`, `packageManager`의 Yarn 버전 일치를 검증합니다.
 
 ### 임시 도구 호환성 제약
 
-- 2026-08-25 기준 TypeScript 7.0.2는 Yarn PnP 빌드에서 `TS2688`로 실패하므로 TypeScript는 6.0.3 계열을 유지합니다.
-- `eslint-config-taeyoon@0.2.2`가 ESLint `^9.7.0`과 TypeScript `>=4.8.4 <6.1.0`을 지원하므로 ESLint는 9.39.5, TypeScript는 6.0.3 계열을 유지합니다. `yarn npm audit`의 ESLint 9 알림은 GHSA/CVE가 아닌 지원 종료 알림이며, 취약점만 검증할 때는 `--no-deprecations`를 함께 사용합니다.
+- 2026-12-22 기준 TypeScript 7.1.2에서도 Yarn PnP 빌드가 `TS2688`로 실패하므로 TypeScript는 6.0.3 계열을 유지합니다.
+- `eslint-config-taeyoon@0.2.2`가 ESLint `^9.7.0`과 TypeScript `>=4.8.4 <6.1.0`을 지원하므로 ESLint는 9.39.5, TypeScript는 6.0.3 계열을 유지합니다. 2026-12-22 기준 ESLint 10.17.0에서는 이 설정의 `import/order` 규칙이 `sourceCode.getTokenOrCommentAfter is not a function` 오류로 실패합니다. `yarn ready`는 파서를 불러올 수 있는지만 확인하므로 이 오류가 드러나지 않습니다. `yarn npm audit`의 ESLint 9 알림은 GHSA/CVE가 아닌 지원 종료 알림이며, 취약점만 검증할 때는 `--no-deprecations`를 함께 사용합니다.
 - Yarn PnP와 `eslint-config-taeyoon`이 TypeScript 7 및 ESLint 10을 지원하면 위 제약을 제거하고 `yarn install --immutable`, `yarn ready`, `yarn npm audit --all --recursive`를 다시 검증합니다.
 
 ## Source of Truth
