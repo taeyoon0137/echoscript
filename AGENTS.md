@@ -17,7 +17,7 @@
 - `packages/core`: Echoscript의 핵심 로직을 제공합니다.
 - `packages/plugin`: Yarn 플러그인 엔트리와 배포용 번들을 제공합니다.
 - `resources`: README 생성에 필요한 원본 문서와 이미지 자산을 둡니다.
-- `scripts`: 버전 동기화와 README 생성 스크립트를 둡니다.
+- `scripts`: 버전 동기화, README 생성, 의존성 갱신 스크립트를 둡니다.
 
 ## 작업 시작 체크
 
@@ -51,7 +51,7 @@
 
 - 2026-12-22 기준 TypeScript 7.1.2에서도 Yarn PnP 빌드가 `TS2688`로 실패하므로 TypeScript는 6.0.3 계열을 유지합니다.
 - `eslint-config-taeyoon@0.2.2`가 ESLint `^9.7.0`과 TypeScript `>=4.8.4 <6.1.0`을 지원하므로 ESLint는 9.39.5, TypeScript는 6.0.3 계열을 유지합니다. 2026-12-22 기준 ESLint 10.17.0에서는 이 설정의 `import/order` 규칙이 `sourceCode.getTokenOrCommentAfter is not a function` 오류로 실패합니다. `yarn ready`는 파서를 불러올 수 있는지만 확인하므로 이 오류가 드러나지 않습니다. `yarn npm audit`의 ESLint 9 알림은 GHSA/CVE가 아닌 지원 종료 알림이며, 취약점만 검증할 때는 `--no-deprecations`를 함께 사용합니다.
-- Yarn PnP와 `eslint-config-taeyoon`이 TypeScript 7 및 ESLint 10을 지원하면 위 제약을 제거하고 `yarn install --immutable`, `yarn ready`, `yarn npm audit --all --recursive`를 다시 검증합니다.
+- Yarn PnP와 `eslint-config-taeyoon`이 TypeScript 7 및 ESLint 10을 지원하면 위 제약을 제거하고 `yarn install --immutable`, `yarn ready`, `yarn npm audit --all --recursive`를 다시 검증합니다. `eslint-config-taeyoon`을 불러오는 임시 설정으로 `packages/*/src/**/*.ts`에 ESLint를 실행합니다. 오류로 규칙 실행이 중단되지 않는지 확인합니다.
 
 ## Source of Truth
 
@@ -100,6 +100,34 @@
 - Changeset이 포함된 커밋이 `main`에 반영되면 `.github/workflows/release.yml`이 버전 반영 커밋을 `main`에 직접 추가하고, 같은 커밋을 가리키는 lightweight `vX.Y.Z` 태그와 GitHub Release를 생성합니다.
 - 세 워크스페이스는 Changesets fixed 그룹으로 같은 버전을 유지합니다.
 - 이 파이프라인은 npm publish를 수행하지 않습니다.
+
+## 월간 의존성 갱신
+
+### 실행이 실패했을 때
+
+- `gh run view <run-id> --log-failed`로 실패 원인을 확인합니다. 문제를 해결한 뒤 `gh run rerun <run-id> --failed`로 실패한 작업만 다시 실행합니다.
+- Codex 작업에서 API 키가 없다는 오류가 나면 저장소 secret에 `OPENAI_API_KEY`를 추가합니다.
+- 브랜치는 올라갔지만 PR을 열지 못했다면 Settings > Actions > General > Workflow permissions에서 "Allow GitHub Actions to create and approve pull requests"가 켜져 있는지 확인합니다.
+- Codex 작업 전의 로그와 패치는 `update` 아티팩트에서, 작업 후의 패치는 `pull-request` 아티팩트에서 확인합니다. 첫 작업이 보안 권고 등으로 업로드 전에 중단되면 아티팩트가 없습니다.
+
+### PR을 검토할 때
+
+- 병합 전에 소스 변경을 직접 검토합니다. 자동 검증을 통과해도 악의적인 변경이 포함될 수 있습니다. Codex가 소스를 수정하고 Changeset과 PR 본문을 작성하는 기준은 `.github/codex/update-dependencies.md`에 있습니다.
+- 병합은 저장소 소유자가 결정합니다. Changeset이 포함된 PR을 병합하면 릴리스가 실행됩니다.
+- `chore/update-dependencies`에 직접 커밋하지 않습니다. 워크플로가 새 변경을 올릴 때 이 브랜치를 덮어씁니다.
+
+### 갱신 범위
+
+- `scripts/update-dependencies.cjs`는 직접 의존성의 버전을 고르고 나머지 lockfile도 갱신합니다. 다른 직접 의존성의 `peerDependencies`가 허용하지 않거나 공개된 지 3일이 지나지 않은 버전은 제외합니다. 최신 버전으로 올리지 못한 패키지와 이유는 PR 본문의 `## 제외한 항목`에서 확인합니다.
+- 3일 제한은 이 워크플로에서만 `YARN_NPM_MINIMAL_AGE_GATE`로 설정합니다. 그 밖에서는 Yarn 기본값인 1일이 적용됩니다. `.yarnrc.yml`의 `npmPreapprovedPackages`에 등록된 `eslint-config-taeyoon`과 이미 lockfile에 있는 버전은 3일 제한에서 제외합니다.
+- Node.js, Yarn, mise, GitHub Actions 버전과 루트 `resolutions`, `.yarn/sdks`는 직접 갱신합니다. mise와 액션 버전은 `release.yml`과 `update-dependencies.yml`에서 함께 변경합니다. 워크플로는 `.github`나 mise 설정 파일을 변경하는 패치를 거부합니다.
+- 두 워크플로의 `jdx/mise-action`은 `cache: false`를 유지합니다. 갱신된 패키지의 코드가 GitHub Actions 캐시를 변경할 수 있습니다.
+
+### 실행 일정과 수동 실행
+
+- `.github/workflows/update-dependencies.yml`은 매월 1일 09:17(KST)에 실행됩니다. 바로 실행하려면 `gh workflow run update-dependencies.yml`을 사용합니다.
+- 변경 사항이 검증을 통과하면 `chore/update-dependencies`에서 `main`으로 PR을 열거나 기존 PR을 갱신합니다. 변경 사항이 없으면 PR을 건드리지 않고 성공으로 끝납니다.
+- 60일 동안 저장소에 활동이 없으면 GitHub가 예약 실행을 끕니다. `gh workflow enable update-dependencies.yml`로 다시 켭니다.
 
 ## 검증 기준
 
