@@ -5,28 +5,28 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
+import { z } from "zod";
 
-import { z } from 'zod';
+import fs from "node:fs";
+import path from "node:path";
 
-import { Echoscriptrc } from '../src';
+import { Echoscriptrc } from "../src";
 
-import type { ZodType } from 'zod';
+import type { ZodType } from "zod";
 
 /**
  * ### Schema Creation Path
  *
  * The path where the schema will be created.
  */
-const SCHEMA_DIR = path.resolve(__dirname, '../schema');
+const SCHEMA_DIR = path.resolve(__dirname, "../schema");
 
 /**
  * ### Schema Name
  *
  * The name to be used when creating the schema.
  */
-const SCHEMA_NAME = 'echoscriptrc';
+const SCHEMA_NAME = "echoscriptrc";
 
 /**
  * ### Schema Path
@@ -40,13 +40,13 @@ const SCHEMA_PATH = path.resolve(SCHEMA_DIR, `${SCHEMA_NAME}.schema.json`);
  */
 function main(): void {
   const presetSchema = getSchemaPreset(Echoscriptrc);
-  const definition = z.toJSONSchema(presetSchema, { io: 'input' }) as Record<string, unknown>;
+  const definition = z.toJSONSchema(presetSchema, { io: "input" }) as Record<string, unknown>;
   const schema = {
     $ref: `#/definitions/${SCHEMA_NAME}`,
     definitions: {
       [SCHEMA_NAME]: definition,
     },
-    $schema: 'http://json-schema.org/draft-07/schema#',
+    $schema: "http://json-schema.org/draft-07/schema#",
   };
   saveSchema(schema);
 }
@@ -76,7 +76,7 @@ function getSchemaPreset(zodType: ZodType): ZodType {
  * @param schema The schema object
  */
 function saveSchema(schema: Record<string, unknown>): void {
-  fs.writeFileSync(SCHEMA_PATH, `${JSON.stringify(schema, null, 2)}\n`, 'utf-8');
+  fs.writeFileSync(SCHEMA_PATH, `${JSON.stringify(schema, null, 2)}\n`, "utf-8");
 }
 
 main();

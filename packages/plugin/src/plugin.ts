@@ -5,11 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { echoscript, styleConsole, ConsoleStyle } from '@echoscript/core';
+import { ConsoleStyle, echoscript, styleConsole } from "@echoscript/core";
+import { loadRc } from "@func";
 
-import { loadRc } from '@func';
-
-import type { Plugin, Hooks } from '@yarnpkg/core';
+import type { Hooks, Plugin } from "@yarnpkg/core";
 
 /**
  * ### Plugin
@@ -19,8 +18,8 @@ import type { Plugin, Hooks } from '@yarnpkg/core';
 export const plugin: (require: (module: string) => unknown) => Plugin<Hooks> = (require) => ({
   hooks: {
     wrapScriptExecution: async (executor, proj, locator, scriptName, extra) => {
-      const currentDepth = parseInt(extra.env['ECHO_SCRIPT_DEPTH'] ?? '0');
-      extra.env['ECHO_SCRIPT_DEPTH'] = (currentDepth + 1).toString();
+      const currentDepth = parseInt(extra.env["ECHO_SCRIPT_DEPTH"] ?? "0");
+      extra.env["ECHO_SCRIPT_DEPTH"] = (currentDepth + 1).toString();
 
       const {
         rootProject,
@@ -32,11 +31,11 @@ export const plugin: (require: (module: string) => unknown) => Plugin<Hooks> = (
       } = loadRc(proj.cwd, require);
 
       const echo = echoscript(rootProject, project ?? getPackageName(), scriptName, configs);
-      const log = (bracket: string, ...msg: string[]) => console.log(echo(getDepth(bracket), msg.join(' ')));
-      const err = (bracket: string, ...msg: string[]) => console.error(echo(getDepth(bracket), msg.join(' ')));
+      const log = (bracket: string, ...msg: string[]) => console.log(echo(getDepth(bracket), msg.join(" ")));
+      const err = (bracket: string, ...msg: string[]) => console.error(echo(getDepth(bracket), msg.join(" ")));
 
       // Log start
-      log('┌', startMessage);
+      log("┌", startMessage);
 
       /**
        * Get package name with scope
@@ -58,9 +57,9 @@ export const plugin: (require: (module: string) => unknown) => Plugin<Hooks> = (
        * @returns Depth line
        */
       function getDepth(bracket: string): string {
-        const arr = Array(currentDepth).fill('│');
+        const arr = Array(currentDepth).fill("│");
         arr.push(bracket);
-        return arr.join(' ');
+        return arr.join(" ");
       }
 
       /**
@@ -72,14 +71,14 @@ export const plugin: (require: (module: string) => unknown) => Plugin<Hooks> = (
         try {
           const exitCode = await executor(); // Execute function
           if (exitCode !== 0) {
-            err('└', styleConsole(`Script exited with code ${exitCode}`, ConsoleStyle.Red)); // Log error
+            err("└", styleConsole(`Script exited with code ${exitCode}`, ConsoleStyle.Red)); // Log error
           } else {
-            log('└', styleConsole(endMessage, ConsoleStyle.Black)); // Log done
+            log("└", styleConsole(endMessage, ConsoleStyle.Black)); // Log done
           }
           return exitCode;
         } catch (caughtError) {
           const detail = caughtError instanceof Error ? caughtError.message : String(caughtError);
-          err('└', styleConsole(`${errorMessage}: ${detail}`, ConsoleStyle.Red)); // Log error
+          err("└", styleConsole(`${errorMessage}: ${detail}`, ConsoleStyle.Red)); // Log error
           throw caughtError;
         }
       }

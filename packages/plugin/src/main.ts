@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { plugin } from './plugin';
+import { plugin } from "./plugin";
 
 export default {
   name: `yarn-plugin-echoscript`,

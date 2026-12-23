@@ -2,9 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
   "changelog": false,
   "commit": false,
-  "fixed": [
-    ["@echoscript/core", "@echoscript/types", "@echoscript/yarn-plugin"]
-  ],
+  "fixed": [["@echoscript/core", "@echoscript/types", "@echoscript/yarn-plugin"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

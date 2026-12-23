@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { Echoscriptrc } from '@echoscript/types';
+import { Echoscriptrc } from "@echoscript/types";
 
 /**
  * load `.echoscriptrc` from given root path.
@@ -15,8 +15,8 @@ import { Echoscriptrc } from '@echoscript/types';
  * @returns Custom echoscript config
  */
 export function loadRc(rootPath: string, require: (module: string) => unknown): Echoscriptrc {
-  const fs = require('fs') as typeof import('fs'); // use yarn given require function
-  const path = require('path') as typeof import('path'); // use yarn given require function
+  const fs = require("fs") as typeof import("fs"); // use yarn given require function
+  const path = require("path") as typeof import("path"); // use yarn given require function
 
   const configPath = getConfigPath();
 
@@ -28,7 +28,7 @@ export function loadRc(rootPath: string, require: (module: string) => unknown): 
   let configJson: unknown;
 
   try {
-    configJson = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+    configJson = JSON.parse(fs.readFileSync(configPath, "utf-8"));
   } catch {
     return Echoscriptrc.parse({});
   }
@@ -46,9 +46,9 @@ export function loadRc(rootPath: string, require: (module: string) => unknown): 
    * @returns configure file path
    */
   function getConfigPath(): string | null {
-    const cPath = path.resolve(rootPath, '.echoscriptrc');
+    const cPath = path.resolve(rootPath, ".echoscriptrc");
     if (fs.existsSync(cPath)) return cPath;
-    if (fs.existsSync(cPath + '.json')) return cPath + '.json';
+    if (fs.existsSync(cPath + ".json")) return cPath + ".json";
     return null;
   }
 

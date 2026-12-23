@@ -5,9 +5,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import { EchoscriptOptions } from '@echoscript/types';
+import { ConsoleStyle, styleConsole } from "./styleConsole";
 
-import { styleConsole, ConsoleStyle } from './styleConsole';
+import type { EchoscriptOptions } from "@echoscript/types";
 
 /**
  * Generate function which generates script with message
@@ -19,7 +19,7 @@ import { styleConsole, ConsoleStyle } from './styleConsole';
  * @returns Function which generates script with message
  */
 export function echoscript(
-  root: string | undefined = 'ECHO',
+  root: string | undefined = "ECHO",
   pkg: string,
   script: string,
   options: EchoscriptOptions = {
@@ -27,15 +27,15 @@ export function echoscript(
   },
 ): (bracket: string, msg: string) => string {
   const minLength = options.projectNameMaxLength;
-  const fillString = Array(minLength).fill('·').join('');
+  const fillString = Array(minLength).fill("·").join("");
 
   return (bracket, msg) => {
-    const arrow = styleConsole('→', ConsoleStyle.Black);
+    const arrow = styleConsole("→", ConsoleStyle.Black);
     const rootName = styleConsole(`[${root}]`, [ConsoleStyle.Blue, ConsoleStyle.Bold]);
     const packageName = getPackageName();
     const depth = styleConsole(bracket, ConsoleStyle.Cyan);
     const scriptName = getScriptName();
-    const colon = styleConsole(':', ConsoleStyle.Black);
+    const colon = styleConsole(":", ConsoleStyle.Black);
 
     /**
      * Get package name with styling
@@ -47,15 +47,15 @@ export function echoscript(
 
       // When package name length is longer than max length
       if (pkg.length > minLength) {
-        pkgName = '...' + pkg.substring(pkg.length - (minLength - 3), pkg.length);
+        pkgName = "..." + pkg.substring(pkg.length - (minLength - 3), pkg.length);
       }
 
-      const [firstName, ...elseNames] = pkgName.split('/');
-      const first = styleConsole(firstName ?? '', [ConsoleStyle.Bold]);
-      const elses = elseNames.join('/');
+      const [firstName, ...elseNames] = pkgName.split("/");
+      const first = styleConsole(firstName ?? "", [ConsoleStyle.Bold]);
+      const elses = elseNames.join("/");
       const fill = styleConsole(fillString.substring(0, minLength - pkgName.length), ConsoleStyle.Black);
 
-      return first + (elses ? styleConsole(`/${elses}`, [ConsoleStyle.Blue, ConsoleStyle.Bold]) : '') + fill;
+      return first + (elses ? styleConsole(`/${elses}`, [ConsoleStyle.Blue, ConsoleStyle.Bold]) : "") + fill;
     }
 
     /**
@@ -64,9 +64,9 @@ export function echoscript(
      * @returns Script name with styling
      */
     function getScriptName(): string {
-      const [firstName, ...elseNames] = script.split(':');
-      const elseName = elseNames.join(':');
-      return firstName + (elseName ? styleConsole(`:${elseName}`, ConsoleStyle.Purple) : '');
+      const [firstName, ...elseNames] = script.split(":");
+      const elseName = elseNames.join(":");
+      return firstName + (elseName ? styleConsole(`:${elseName}`, ConsoleStyle.Purple) : "");
     }
 
     return `${arrow} ${rootName} ${packageName} ${depth} ${scriptName}${colon} ${msg}`;

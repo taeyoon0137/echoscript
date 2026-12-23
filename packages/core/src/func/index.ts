@@ -5,5 +5,5 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-export * from './echoscript';
-export * from './styleConsole';
+export * from "./echoscript";
+export * from "./styleConsole";

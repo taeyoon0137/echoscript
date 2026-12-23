@@ -10,14 +10,14 @@
  *
  * Init keyword for start styling
  */
-const init = '\u001b[';
+const init = "\u001b[";
 
 /**
  * ### End keyword
  *
  * End keyword for end styling
  */
-const end = 'm';
+const end = "m";
 
 /**
  * Style given text with given array of styles
@@ -27,7 +27,7 @@ const end = 'm';
  * @returns Styled text value
  */
 export function styleConsole(text: string, options: ConsoleStyle | ConsoleStyle[]): string {
-  const styler = init + (Array.isArray(options) ? options.join(';') : options) + end;
+  const styler = init + (Array.isArray(options) ? options.join(";") : options) + end;
   const reset = init + ConsoleStyle.Reset + end;
 
   return styler + text + reset;
@@ -44,66 +44,66 @@ export enum ConsoleStyle {
    *
    * Deactivates all options.
    */
-  Reset = '0',
+  Reset = "0",
 
   /**
    * ### Bold
    *
    * Displays text in bold.
    */
-  Bold = '1',
+  Bold = "1",
 
   /**
    * ### Italic
    *
    * Displays text in italic.
    */
-  Italic = '3',
+  Italic = "3",
 
   /**
    * ### Underline
    *
    * Adds an underline to the text.
    */
-  Underline = '4',
+  Underline = "4",
 
   /**
    * ### Color - Black
    */
-  Black = '30',
+  Black = "30",
 
   /**
    * ### Color - Red
    */
-  Red = '31',
+  Red = "31",
 
   /**
    * ### Color - Green
    */
-  Green = '32',
+  Green = "32",
 
   /**
    * ### Color - Yellow
    */
-  Yellow = '33',
+  Yellow = "33",
 
   /**
    * ### Color - Blue
    */
-  Blue = '34',
+  Blue = "34",
 
   /**
    * ### Color - Purple
    */
-  Purple = '35',
+  Purple = "35",
 
   /**
    * ### Color - Cyan
    */
-  Cyan = '36',
+  Cyan = "36",
 
   /**
    * ### Color - White
    */
-  White = '37',
+  White = "37",
 }
