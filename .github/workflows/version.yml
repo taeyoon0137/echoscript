@@ -1,0 +1,101 @@
+name: Version
+
+# Opens or updates the pull request into develop that applies pending changesets.
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      pending: ${{ steps.changesets.outputs.pending }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find pending changesets
+        id: changesets
+        shell: bash
+        run: |
+          set -euo pipefail
+          changeset_file=$(find .changeset -maxdepth 1 -type f -name '*.md' ! -name 'README.md' -print -quit)
+          if [[ -n "$changeset_file" ]]; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up mise
+        if: steps.changesets.outputs.pending == 'true'
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.14
+          cache: false
+
+      # Keep Yarn's global cache off. It writes the runner's cache paths to .pnp.cjs, which this job commits.
+      - name: Apply versions
+        if: steps.changesets.outputs.pending == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          yarn install --immutable --check-cache
+
+          status_file="$RUNNER_TEMP/changeset-status.json"
+          yarn changeset status --output "$status_file"
+          jq -e '.releases | length > 0' "$status_file" >/dev/null
+          {
+            echo '## Changes'
+            echo
+            jq -r '.changesets[] | .summary, ""' "$status_file"
+          } > "$RUNNER_TEMP/body.md"
+
+          yarn release:version
+
+      - name: Open pull request
+        if: steps.changesets.outputs.pending == 'true'
+        env:
+          BRANCH: changeset-release/develop
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Chore: Version packages"
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # The runner downloads its own platform's archives. Do not commit them to the Yarn cache.
+          git add -A -- . ':!.yarn/cache'
+          git commit -m "$TITLE"
+          gh auth setup-git
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=develop&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$TITLE" -F body=@"$RUNNER_TEMP/body.md" --silent
+          else
+            gh pr create --base develop --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  report:
+    needs: version
+    if: needs.version.outputs.pending == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    uses: ./.github/workflows/report.yml
+    with:
+      branch: changeset-release/develop

@@ -22,10 +22,10 @@ Run tools through mise. Start with `mise exec -- yarn install --immutable`. It u
 
 ## Final message
 
-Write only the pull request body. Use Korean (합니다체) and GitHub Markdown. Put package names in backticks so GitHub does not treat `@name` as a mention.
+Write only the pull request body. It becomes the squash commit message. Use English and GitHub Markdown. Do not add co-author, sign-off or generated-by lines. Put package names in backticks so GitHub does not treat `@name` as a mention.
 
 Use one line per direct dependency that changed and at most ten other lines. Report only changes you can verify in the staged changes, the archives or `update.log`. Use the three sections below.
 
-- `## 요약` List the old and new versions of each direct dependency that changed. If none changed, say so and list the other packages that changed on one line. Explain what you adapted and why. Say whether the PR includes a changeset. Merging a PR with a changeset triggers a release.
-- `## 제외한 항목` Include every `Held back` line from `update.log` and its reason. If there are no such lines, write `없습니다.`
-- `## 검증` Explain that a separate job must pass `yarn install --immutable --check-cache`, `yarn ready` and `yarn npm audit --all --recursive --no-deprecations` before the workflow opens or updates the PR. List the checks you ran yourself. Note any failures and anything you could not verify.
+- `## Changes` List the old and new versions of each direct dependency that changed. If none changed, say so and list the other packages that changed on one line. Explain what you adapted and why. Say whether the PR includes a changeset. A changeset adds the update to the next version pull request.
+- `## Held back` Include every `Held back` line from `update.log` and its reason. If there are no such lines, write `None.`
+- `## Checks` Explain that a separate job must pass `yarn install --immutable --check-cache`, `yarn ready` and `yarn npm audit --all --recursive --no-deprecations` before the workflow opens or updates the PR. List the checks you ran yourself. Note any failures and anything you could not verify.
