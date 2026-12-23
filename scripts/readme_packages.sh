@@ -53,7 +53,7 @@ while read -r file; do
     description=$(jq -r ".description" "$file")
     file_path=$($REALPATH_COMMAND --relative-to="$ROOT_DIR" "$file" | sed -e 's/\/package.json//')
     markdown_table+="| [$name]($file_path) | $description | \`$version\` |\n"
-done < <($FIND_COMMAND "$PACKAGES_DIR" -mindepth 2 -name "package.json" -type f)
+done < <($FIND_COMMAND "$PACKAGES_DIR" -mindepth 2 -name "package.json" -type f | sort)
 
 # Replace ${package_list} to generated table from README.md
 sed -i.bak "s#\${package_list}#$markdown_table#g" "$README_DIR"

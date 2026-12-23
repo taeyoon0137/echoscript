@@ -21,11 +21,14 @@
     "node": "^22.17.0 || >=24.0.0"
   },
   "scripts": {
+    "postinstall": "node -p \"JSON.stringify(require('@taeyoon0137/configs/biome'))\" > .yarn/biome-base.json",
     "changeset": "changeset",
     "vscode": "yarn dlx @yarnpkg/sdks vscode",
     "sync:version": "./scripts/version.sh",
     "release:version": "./scripts/changeset_version.sh",
-    "ready": "yarn build && yarn bundle && yarn workspace @echoscript/yarn-plugin test:bundle && yarn test:tooling",
+    "lint": "biome ci --error-on-warnings",
+    "format": "biome check --write",
+    "ready": "yarn lint && yarn build && yarn bundle && yarn workspace @echoscript/yarn-plugin test:bundle",
     "build": "yarn build:types && yarn build:core && yarn build:plugin",
     "build:types": "yarn workspace @echoscript/types ready",
     "build:core": "yarn workspace @echoscript/core build",
@@ -37,22 +40,22 @@
     "readme:image": "./scripts/readme_image.sh",
     "readme:symbol": "./scripts/readme_symbol.sh",
     "readme:version": "./scripts/readme_version.sh",
-    "readme:format": "prettier --write \"./README.md\" --log-level silent",
-    "version": "yarn sync:version && yarn readme",
-    "test:tooling": "node scripts/test-tooling.cjs"
+    "readme:format": "node ./scripts/readme_format.mjs",
+    "version": "yarn sync:version && yarn readme"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
     "@changesets/cli": "^3.2.0",
+    "@taeyoon0137/configs": "^0.1.2",
     "@total-typescript/ts-reset": "^0.6.1",
     "@types/node": "^26.6.12",
-    "eslint": "^9.39.5",
-    "eslint-config-taeyoon": "0.2.2",
-    "prettier": "^3.10.3",
+    "remark": "^15.0.1",
     "tsc-alias": "^1.9.12",
     "typescript": "^6.0.3",
     "zod": "^4.6.7"
   },
   "resolutions": {
-    "tar": "^8.1.12"
+    "tar": "^8.1.12",
+    "unified-engine": "^12.0.1"
   }
 }

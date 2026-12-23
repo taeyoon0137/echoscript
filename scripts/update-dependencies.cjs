@@ -25,7 +25,8 @@ const names = [...new Set(direct.map(({ name }) => name))];
 
 function installed() {
   const versions = {};
-  const peers = {};
+  // TypeScript 7 cannot resolve packages through Yarn PnP.
+  const peers = { typescript: { 'Yarn PnP': '<7' } };
   for (const { value, children } of query('info', '--all', '--virtuals')) {
     const [name] = split(value);
     versions[name] = children.Version;

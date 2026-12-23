@@ -9,7 +9,6 @@
     "chrisbibby.hide-node-modules",
     "pkief.material-icon-theme",
     "arcanis.vscode-zipfs",
-    "esbenp.prettier-vscode",
-    "dbaeumer.vscode-eslint"
+    "biomejs.biome"
   ]
 }

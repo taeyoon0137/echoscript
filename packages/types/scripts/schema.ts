@@ -7,7 +7,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import prettier from 'prettier';
 
 import { z } from 'zod';
 
@@ -39,7 +38,7 @@ const SCHEMA_PATH = path.resolve(SCHEMA_DIR, `${SCHEMA_NAME}.schema.json`);
 /**
  * Converts a given ZodType to JSON Schema and saves it.
  */
-async function main(): Promise<void> {
+function main(): void {
   const presetSchema = getSchemaPreset(Echoscriptrc);
   const definition = z.toJSONSchema(presetSchema, { io: 'input' }) as Record<string, unknown>;
   const schema = {
@@ -49,7 +48,7 @@ async function main(): Promise<void> {
     },
     $schema: 'http://json-schema.org/draft-07/schema#',
   };
-  await saveSchema(schema);
+  saveSchema(schema);
 }
 
 /**
@@ -76,14 +75,8 @@ function getSchemaPreset(zodType: ZodType): ZodType {
  *
  * @param schema The schema object
  */
-async function saveSchema(schema: Record<string, unknown>): Promise<void> {
-  const stringified = await prettier.format(JSON.stringify(schema), {
-    parser: 'json-stringify',
-  });
-  fs.writeFileSync(SCHEMA_PATH, stringified, 'utf-8');
+function saveSchema(schema: Record<string, unknown>): void {
+  fs.writeFileSync(SCHEMA_PATH, `${JSON.stringify(schema, null, 2)}\n`, 'utf-8');
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+main();

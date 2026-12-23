@@ -40,6 +40,7 @@
 
 - 릴리스는 Changesets를 사용하며 Lerna CLI 의존성은 사용하지 않습니다. 기존 버전 동기화 호환을 위해 `lerna.json`은 유지합니다.
 - `@yarnpkg/core`만 요구하는 `tar@^7`은 7.x 전체에 영향을 주는 node-tar 취약점(GHSA, `<8.0.0`) 대응으로 루트 `resolutions`에서 `tar@^8.1.12`로 override합니다. 상위 패키지가 `tar@^8`을 지원하면 override를 제거하고 `yarn ready` 및 `yarn npm audit --all --recursive --no-deprecations`를 다시 검증합니다.
+- `remark-validate-links`가 요구하는 `unified-engine@^11`은 취약한 `glob`과 `minimatch`를 설치하므로(GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) 루트 `resolutions`에서 `unified-engine@^12.0.1`로 override합니다. `remark-validate-links`는 이 패키지를 타입으로만 참조합니다. `remark-validate-links`가 `unified-engine@^12`를 지원하면 override를 제거하고 위와 같이 다시 검증합니다.
 
 ### mise 도구 체인 관리
 
@@ -49,9 +50,16 @@
 
 ### 임시 도구 호환성 제약
 
-- 2026-12-22 기준 TypeScript 7.1.2에서도 Yarn PnP 빌드가 `TS2688`로 실패하므로 TypeScript는 6.0.3 계열을 유지합니다.
-- `eslint-config-taeyoon@0.2.2`가 ESLint `^9.7.0`과 TypeScript `>=4.8.4 <6.1.0`을 지원하므로 ESLint는 9.39.5, TypeScript는 6.0.3 계열을 유지합니다. 2026-12-22 기준 ESLint 10.17.0에서는 이 설정의 `import/order` 규칙이 `sourceCode.getTokenOrCommentAfter is not a function` 오류로 실패합니다. `yarn ready`는 파서를 불러올 수 있는지만 확인하므로 이 오류가 드러나지 않습니다. `yarn npm audit`의 ESLint 9 알림은 GHSA/CVE가 아닌 지원 종료 알림이며, 취약점만 검증할 때는 `--no-deprecations`를 함께 사용합니다.
-- Yarn PnP와 `eslint-config-taeyoon`이 TypeScript 7 및 ESLint 10을 지원하면 위 제약을 제거하고 `yarn install --immutable`, `yarn ready`, `yarn npm audit --all --recursive`를 다시 검증합니다. `eslint-config-taeyoon`을 불러오는 임시 설정으로 `packages/*/src/**/*.ts`에 ESLint를 실행합니다. 오류로 규칙 실행이 중단되지 않는지 확인합니다.
+- 2026-12-23 기준 TypeScript 7.1.2는 Yarn PnP에서 패키지를 찾지 못해 빌드가 `TS2688`, `TS2307`, `TS6053`으로 실패하므로 TypeScript는 6.0.3 계열을 유지합니다. `scripts/update-dependencies.cjs`도 같은 이유로 TypeScript를 7 미만으로 제한합니다. TypeScript가 Yarn PnP를 지원하면 이 제한을 제거하고 `yarn install --immutable`, `yarn ready`, `yarn npm audit --all --recursive`를 다시 검증합니다.
+- Biome 2.6.11은 Yarn PnP에서 `extends`의 패키지 경로를 찾지 못합니다. 루트 `postinstall`이 `@taeyoon0137/configs/biome`을 Git에서 제외된 `.yarn/biome-base.json`으로 복사하고 `biome.json`이 이 파일을 상속합니다. 파일이 없으면 `yarn postinstall`로 다시 만듭니다.
+- `remark-cli`는 Yarn PnP에서 `remark`를 찾지 못하므로 `scripts/readme_format.mjs`가 remark API로 README를 정리합니다.
+- Changesets의 `format`은 `false`로 둡니다. Changesets가 실행하는 `yarn exec @biomejs/biome`은 명령을 찾지 못하고, Biome은 Markdown을 정리하지 않습니다.
+
+### 린트와 포맷
+
+- 공유 설정 `@taeyoon0137/configs`를 사용합니다. 코드와 JSON은 Biome, README는 Remark가 맡고, 루트 `tsconfig.json`은 `@taeyoon0137/configs/tsconfig`를 상속합니다.
+- `yarn ready`는 `yarn lint`를 먼저 실행하며 경고가 있어도 실패합니다. 생성 파일은 `biome.json`의 `files.includes`에서 제외합니다.
+- `package.json`과 `lerna.json`은 `jq`와 `JSON.stringify`가 쓰는 형식을 유지하도록 `biome.json`의 `overrides`에서 항상 펼칩니다.
 
 ## Source of Truth
 
@@ -83,8 +91,10 @@
 - 설치 검증: `yarn install --immutable`
 - Changeset 추가: `yarn changeset`
 - Changeset 버전 반영: `yarn release:version`
+- 린트와 포맷 검사: `yarn lint`
+- 린트와 포맷 자동 수정: `yarn format`
 - 전체 빌드: `yarn build`
-- 배포 준비 빌드와 번들: `yarn ready`
+- 배포 준비 검사, 빌드와 번들: `yarn ready`
 - 타입 패키지 빌드와 schema 생성: `yarn build:types`
 - 코어 빌드: `yarn build:core`
 - 플러그인 타입 빌드: `yarn build:plugin`
@@ -119,7 +129,7 @@
 ### 갱신 범위
 
 - `scripts/update-dependencies.cjs`는 직접 의존성의 버전을 고르고 나머지 lockfile도 갱신합니다. 다른 직접 의존성의 `peerDependencies`가 허용하지 않거나 공개된 지 3일이 지나지 않은 버전은 제외합니다. 최신 버전으로 올리지 못한 패키지와 이유는 PR 본문의 `## 제외한 항목`에서 확인합니다.
-- 3일 제한은 이 워크플로에서만 `YARN_NPM_MINIMAL_AGE_GATE`로 설정합니다. 그 밖에서는 Yarn 기본값인 1일이 적용됩니다. `.yarnrc.yml`의 `npmPreapprovedPackages`에 등록된 `eslint-config-taeyoon`과 이미 lockfile에 있는 버전은 3일 제한에서 제외합니다.
+- 3일 제한은 이 워크플로에서만 `YARN_NPM_MINIMAL_AGE_GATE`로 설정합니다. 그 밖에서는 Yarn 기본값인 1일이 적용됩니다. `.yarnrc.yml`의 `npmPreapprovedPackages`에 등록된 `@taeyoon0137/configs`와 이미 lockfile에 있는 버전은 3일 제한에서 제외합니다.
 - Node.js, Yarn, mise, GitHub Actions 버전과 루트 `resolutions`, `.yarn/sdks`는 직접 갱신합니다. mise와 액션 버전은 `release.yml`과 `update-dependencies.yml`에서 함께 변경합니다. 워크플로는 `.github`나 mise 설정 파일을 변경하는 패치를 거부합니다.
 - 두 워크플로의 `jdx/mise-action`은 `cache: false`를 유지합니다. 갱신된 패키지의 코드가 GitHub Actions 캐시를 변경할 수 있습니다.
 
@@ -135,6 +145,7 @@
 
 - mise 도구 체인 설정 변경: `mise install --locked`
 - 의존성, Yarn 설정, lockfile 변경: `yarn install --immutable`
+- 코드, JSON 설정 변경: `yarn lint`
 - TypeScript 소스, schema, 패키지 manifest 변경: `yarn build`
 - Yarn 플러그인 번들 동작 또는 배포 산출물 변경: `yarn ready`
 - README 원본이나 README 생성 스크립트 변경: `yarn readme`

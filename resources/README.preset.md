@@ -37,8 +37,8 @@
   <a href="https://www.typescriptlang.org/">
     <img src="https://img.shields.io/badge/typescript-%233178C6?&logo=typescript&logoColor=%23FFFFFF" />
   </a>
-  <a href="https://eslint.org/">
-    <img src="https://img.shields.io/badge/eslint-%234B32C3?&logo=eslint&logoColor=%23FFFFFF" />
+  <a href="https://biomejs.dev/">
+    <img src="https://img.shields.io/badge/biome-%2360A5FA?&logo=biome&logoColor=%23FFFFFF" />
   </a>
   <br/>
   <!-- Working Workspaces or IDE -->

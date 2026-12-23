@@ -5,6 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 {
+  "extends": "@taeyoon0137/configs/tsconfig",
   "compilerOptions": {
     /* Language and Environment */
     "target": "ES6",
@@ -18,19 +19,7 @@
     "declaration": true,
     "removeComments": false,
     "sourceMap": true,
-    "forceConsistentCasingInFileNames": true,
-    "strict": true,
-    "noImplicitAny": true,
-    "strictNullChecks": true,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "noPropertyAccessFromIndexSignature": true,
-
-    /* Advanced Options */
-    "skipLibCheck": true,
-    "resolveJsonModule": true
+    "forceConsistentCasingInFileNames": true
   },
   "files": ["@types/reset.d.ts"],
   "exclude": ["node_modules"]
