@@ -5,7 +5,7 @@
   "fixed": [["@echoscript/core", "@echoscript/types", "@echoscript/yarn-plugin"]],
   "linked": [],
   "access": "public",
-  "baseBranch": "main",
+  "baseBranch": "develop",
   "updateInternalDependencies": "patch",
   "ignore": [],
   "format": false

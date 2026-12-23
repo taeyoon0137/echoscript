@@ -1,0 +1,89 @@
+name: Report
+
+# Checks a pull request that a workflow opened and records the results on it.
+#
+# GitHub holds pull_request runs for approval when the default token opened the pull
+# request. The commit statuses recorded here count as its required checks.
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: Head branch of the pull request
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.pull-request.outputs.sha }}
+      title: ${{ steps.pull-request.outputs.title }}
+      body: ${{ steps.pull-request.outputs.body }}
+
+    steps:
+      - name: Read the pull request
+        id: pull-request
+        env:
+          BRANCH: ${{ inputs.branch }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The pull request can lag behind a push, so read the commit from the branch.
+          sha=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --jq '.object.sha')
+          end="end-$(uuidgen)"
+          {
+            echo "sha=$sha"
+            gh pr view "$BRANCH" --json title,body --jq "\"title=\(.title)\", \"body<<$end\", .body, \"$end\""
+          } >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: read
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ needs.read.outputs.sha }}
+
+  policy:
+    needs: read
+    uses: taeyoon0137/configs/.github/workflows/policy.yml@v0.1.2
+    with:
+      title: ${{ needs.read.outputs.title }}
+      body: ${{ needs.read.outputs.body }}
+
+  report:
+    needs: [read, check, policy]
+    if: always() && needs.read.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+
+    steps:
+      # Use the check names of a pull request that a person opened.
+      - name: Record the results on the pull request
+        env:
+          CHECK: ${{ needs.check.result }}
+          GH_TOKEN: ${{ github.token }}
+          POLICY: ${{ needs.policy.result }}
+          SHA: ${{ needs.read.outputs.sha }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          report() {
+            state=failure
+            if [[ "$2" == success ]]; then state=success; fi
+            gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+              -f context="$1" -f state="$state" -f description="$GITHUB_WORKFLOW workflow: $2" -f target_url="$URL"
+          }
+          report check "$CHECK"
+          report 'policy / policy' "$POLICY"

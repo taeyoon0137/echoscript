@@ -1,0 +1,63 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  # Release and the Report workflow call this.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      YARN_ENABLE_GLOBAL_CACHE: "true"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Set up mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.14
+          cache: false
+
+      - name: Verify mise toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_manager=$(jq -er '.packageManager' package.json)
+
+          test "$(mise --version | cut -d ' ' -f 1)" = '2026.12.14'
+          test "$(node --version)" = 'v26.15.1'
+          test "$(yarn --version)" = '4.19.0'
+          test "$package_manager" = "yarn@$(yarn --version)"
+
+      - name: Install dependencies
+        run: yarn install --immutable --check-cache
+
+      - name: Lint, build and bundle
+        run: yarn ready
+
+      - name: Audit dependencies
+        run: yarn npm audit --all --recursive --no-deprecations
+
+      - name: Verify generated files
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' lerna.json)
+          grep -F "Current recent version is \`$version\`" README.md
+          git diff --check
+          test "$(readlink CLAUDE.md)" = 'AGENTS.md'

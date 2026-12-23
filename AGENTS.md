@@ -9,6 +9,15 @@
 - 요청과 직접 관련 없는 리팩터링, 포맷 변경, 의존성 변경은 하지 않습니다.
 - 실행하지 않은 명령어, 테스트, 배포를 성공한 것처럼 보고하지 않습니다.
 
+## 브랜치와 PR
+
+[공통 브랜치와 릴리스 방식](https://github.com/taeyoon0137/configs/blob/v0.1.2/docs/WORKFLOW.md)을 따릅니다.
+
+- `develop`이 기본 브랜치입니다. `<type>/<주제>` 브랜치를 `develop`에서 만들고 PR을 squash로 병합합니다. type은 `feat`, `fix`, `refactor`, `test`, `docs`, `chore` 중 하나이고 주제는 영문 소문자와 숫자를 하이픈으로 잇습니다.
+- `main`은 마지막으로 릴리스한 커밋입니다. Release workflow만 옮기며 `main`으로 PR을 열지 않습니다. README의 플러그인 설치 URL과 schema URL은 릴리스된 파일을 가리켜야 하므로 `main`을 유지합니다.
+- PR 제목과 본문은 squash 커밋 메시지가 되므로 영어로 씁니다. `Co-Authored-By`, `Signed-off-by`, 도구의 생성 표기를 넣지 않습니다.
+- PR은 `check`와 `policy / policy` 검사를 통과해야 병합할 수 있습니다. workflow가 연 PR에서는 GitHub가 검사 실행을 보류하므로 `report.yml`이 같은 검사를 실행하고 같은 이름의 커밋 상태로 기록합니다. `check.yml`이나 `policy.yml`의 job 이름을 바꾸면 `report.yml`과 ruleset도 함께 바꿉니다.
+
 ## 저장소 역할
 
 이 저장소는 Yarn 플러그인인 Echoscript를 관리하는 TypeScript 모노레포입니다. Echoscript는 npm script 실행 시 시작과 종료 메시지를 출력해 스크립트 진행 상태와 실패 위치를 파악하기 쉽게 만듭니다.
@@ -106,8 +115,11 @@
 
 ## GitHub Release
 
-- 릴리스할 변경에는 `.changeset` 아래 Changeset 파일을 추가합니다.
-- Changeset이 포함된 커밋이 `main`에 반영되면 `.github/workflows/release.yml`이 버전 반영 커밋을 `main`에 직접 추가하고, 같은 커밋을 가리키는 lightweight `vX.Y.Z` 태그와 GitHub Release를 생성합니다.
+- 릴리스할 변경에는 `.changeset` 아래 Changeset 파일을 추가합니다. 요약은 버전 PR의 본문이 되므로 영어로 씁니다.
+- Changeset이 `develop`에 병합되면 `version.yml`이 `yarn release:version`을 실행하고 `changeset-release/develop`에서 `Chore: Version packages` PR을 열거나 갱신합니다. 이 브랜치는 매번 덮어쓰므로 직접 커밋하지 않습니다.
+- 릴리스할 때 이 PR을 병합하고 `gh workflow run release.yml --ref develop`을 실행합니다. `release.yml`은 검사를 다시 통과한 커밋까지 `main`을 fast-forward하고 lightweight `vX.Y.Z` 태그와 GitHub Release를 생성합니다. 중간에 실패하면 같은 실행을 다시 실행합니다.
+- Changeset이 남아 있거나 현재 버전이 이미 다른 커밋에서 릴리스됐으면 `release.yml`은 `main`을 옮기지 않고 실패합니다.
+- `version.yml`에서는 `YARN_ENABLE_GLOBAL_CACHE`를 켜지 않습니다. 켜면 `.pnp.cjs`의 패키지 경로가 실행 환경의 전역 캐시로 바뀌고 버전 PR에 포함됩니다.
 - 세 워크스페이스는 Changesets fixed 그룹으로 같은 버전을 유지합니다.
 - 이 파이프라인은 npm publish를 수행하지 않습니다.
 
@@ -123,20 +135,21 @@
 ### PR을 검토할 때
 
 - 병합 전에 소스 변경을 직접 검토합니다. 자동 검증을 통과해도 악의적인 변경이 포함될 수 있습니다. Codex가 소스를 수정하고 Changeset과 PR 본문을 작성하는 기준은 `.github/codex/update-dependencies.md`에 있습니다.
-- 병합은 저장소 소유자가 결정합니다. Changeset이 포함된 PR을 병합하면 릴리스가 실행됩니다.
+- 병합은 저장소 소유자가 결정합니다. Changeset이 포함된 PR을 병합하면 버전 PR이 갱신됩니다.
 - `chore/update-dependencies`에 직접 커밋하지 않습니다. 워크플로가 새 변경을 올릴 때 이 브랜치를 덮어씁니다.
+- PR 제목이나 본문을 고쳐 `policy / policy`를 다시 검사하려면 실행 화면에서 `Report checks / read` 작업을 다시 실행합니다. 실패한 작업만 다시 실행하면 이전 제목과 본문을 검사합니다.
 
 ### 갱신 범위
 
-- `scripts/update-dependencies.cjs`는 직접 의존성의 버전을 고르고 나머지 lockfile도 갱신합니다. 다른 직접 의존성의 `peerDependencies`가 허용하지 않거나 공개된 지 3일이 지나지 않은 버전은 제외합니다. 최신 버전으로 올리지 못한 패키지와 이유는 PR 본문의 `## 제외한 항목`에서 확인합니다.
+- `scripts/update-dependencies.cjs`는 직접 의존성의 버전을 고르고 나머지 lockfile도 갱신합니다. 다른 직접 의존성의 `peerDependencies`가 허용하지 않거나 공개된 지 3일이 지나지 않은 버전은 제외합니다. 최신 버전으로 올리지 못한 패키지와 이유는 PR 본문의 `## Held back`에서 확인합니다.
 - 3일 제한은 이 워크플로에서만 `YARN_NPM_MINIMAL_AGE_GATE`로 설정합니다. 그 밖에서는 Yarn 기본값인 1일이 적용됩니다. `.yarnrc.yml`의 `npmPreapprovedPackages`에 등록된 `@taeyoon0137/configs`와 이미 lockfile에 있는 버전은 3일 제한에서 제외합니다.
-- Node.js, Yarn, mise, GitHub Actions 버전과 루트 `resolutions`, `.yarn/sdks`는 직접 갱신합니다. mise와 액션 버전은 `release.yml`과 `update-dependencies.yml`에서 함께 변경합니다. 워크플로는 `.github`나 mise 설정 파일을 변경하는 패치를 거부합니다.
-- 두 워크플로의 `jdx/mise-action`은 `cache: false`를 유지합니다. 갱신된 패키지의 코드가 GitHub Actions 캐시를 변경할 수 있습니다.
+- Node.js, Yarn, mise, GitHub Actions 버전과 루트 `resolutions`, `.yarn/sdks`는 직접 갱신합니다. mise와 액션 버전은 `.github/workflows`의 모든 파일에서 함께 변경합니다. 월간 갱신 워크플로는 `.github`나 mise 설정 파일을 변경하는 패치를 거부합니다.
+- 모든 워크플로의 `jdx/mise-action`은 `cache: false`를 유지합니다. 갱신된 패키지의 코드가 GitHub Actions 캐시를 변경할 수 있습니다.
 
 ### 실행 일정과 수동 실행
 
 - `.github/workflows/update-dependencies.yml`은 매월 1일 09:17(KST)에 실행됩니다. 바로 실행하려면 `gh workflow run update-dependencies.yml`을 사용합니다.
-- 변경 사항이 검증을 통과하면 `chore/update-dependencies`에서 `main`으로 PR을 열거나 기존 PR을 갱신합니다. 변경 사항이 없으면 PR을 건드리지 않고 성공으로 끝납니다.
+- 변경 사항이 검증을 통과하면 `chore/update-dependencies`에서 `develop`으로 PR을 열거나 기존 PR을 갱신합니다. 변경 사항이 없으면 PR을 건드리지 않고 성공으로 끝납니다.
 - 60일 동안 저장소에 활동이 없으면 GitHub가 예약 실행을 끕니다. `gh workflow enable update-dependencies.yml`로 다시 켭니다.
 
 ## 검증 기준
@@ -164,7 +177,7 @@
 - 버그 수정: `Fix: ...`
 - 설정, 빌드, 의존성, 기타 작업: `Chore: ...`
 - 테스트 추가 또는 수정: `Test: ...`
-- 릴리스 버전 변경: `v0.0.0`
+- 릴리스 버전 변경: `Chore: Version packages`
 
 `prefix: ...` 형식의 커밋 메시지는 prefix 뒤 본문의 첫 글자를 대문자로 씁니다.
 
@@ -174,4 +187,4 @@
 
 - npm 토큰, 개인 접근 토큰, 환경 변수 값은 파일에 쓰지 않습니다.
 - 공개 README, schema URL, 플러그인 import URL을 바꿀 때는 공개 저장소 경로와 배포 사용자를 고려합니다.
-- 배포나 publish는 사용자가 명시적으로 요청한 경우에만 수행합니다. 자동 릴리스 파이프라인은 GitHub Release만 생성하며 npm publish를 수행하지 않습니다.
+- 배포나 publish는 사용자가 명시적으로 요청한 경우에만 수행합니다. Release workflow는 `main`을 옮기고 태그와 GitHub Release만 생성하며 npm publish를 수행하지 않습니다.

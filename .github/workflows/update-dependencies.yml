@@ -227,7 +227,7 @@ jobs:
           BODY: |
             ${{ needs.codex.outputs.body }}
 
-            검증 실행: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           BRANCH: chore/update-dependencies
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -245,10 +245,21 @@ jobs:
           gh auth setup-git
           git push --force origin "HEAD:refs/heads/$BRANCH"
 
-          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=develop&head=$GITHUB_REPOSITORY_OWNER:$BRANCH" --jq '.[0].number // empty')
           if [[ -n "$number" ]]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f body="$BODY" --silent
-          elif ! gh pr create --base main --head "$BRANCH" --title 'Chore: Update dependencies' --body "$BODY"; then
+          elif ! gh pr create --base develop --head "$BRANCH" --title 'Chore: Update dependencies' --body "$BODY"; then
             echo "::error::Pushed $BRANCH but could not open the pull request. Check Settings > Actions > General > Workflow permissions. If 'Allow GitHub Actions to create and approve pull requests' is off, turn it on and re-run this job."
             exit 1
           fi
+
+  report:
+    name: Report checks
+    needs: publish
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    uses: ./.github/workflows/report.yml
+    with:
+      branch: chore/update-dependencies

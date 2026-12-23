@@ -1,0 +1,12 @@
+name: Policy
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    uses: taeyoon0137/configs/.github/workflows/policy.yml@v0.1.2
